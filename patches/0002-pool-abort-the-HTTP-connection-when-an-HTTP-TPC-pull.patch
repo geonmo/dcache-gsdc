@@ -1,4 +1,4 @@
-From ca30474385f090546b0ccb8910471a001f84b77d Mon Sep 17 00:00:00 2001
+From eb4e9594126cf128037912ad787f42da59cb7848 Mon Sep 17 00:00:00 2001
 From: Geonmo Ryu <geonmo@kisti.re.kr>
 Date: Thu, 26 Nov 2026 14:51:12 +0900
 Subject: [PATCH 2/2] pool: abort the HTTP connection when an HTTP-TPC pull is
@@ -26,16 +26,16 @@ Fixes: #8301
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Signed-off-by: Geonmo Ryu <geonmo@kisti.re.kr>
 ---
- .../RemoteHttpDataTransferProtocol.java       |  29 ++-
+ .../RemoteHttpDataTransferProtocol.java       |  28 ++-
  .../RemoteHttpDataTransferProtocolTest.java   | 200 ++++++++++++++++++
- 2 files changed, 228 insertions(+), 1 deletion(-)
+ 2 files changed, 227 insertions(+), 1 deletion(-)
  create mode 100644 modules/dcache/src/test/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocolTest.java
 
 diff --git a/modules/dcache/src/main/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocol.java b/modules/dcache/src/main/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocol.java
-index 8b2e5a14ed..6803256ff7 100644
+index a4f6f2a..4a0e2e3 100644
 --- a/modules/dcache/src/main/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocol.java
 +++ b/modules/dcache/src/main/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocol.java
-@@ -14,12 +14,15 @@ import static org.dcache.util.Strings.describeSize;
+@@ -14,12 +14,14 @@ import static org.dcache.util.Strings.describeSize;
  import static org.dcache.util.Strings.toThreeSigFig;
  import static org.dcache.util.TimeUtils.describeDuration;
  
@@ -47,19 +47,18 @@ index 8b2e5a14ed..6803256ff7 100644
  import diskCacheV111.vehicles.RemoteHttpDataTransferProtocolInfo;
  import java.io.IOException;
 +import java.io.InputStream;
-+import java.io.OutputStream;
+ import java.io.OutputStream;
  import java.net.ConnectException;
  import java.net.InetAddress;
- import java.net.InetSocketAddress;
-@@ -56,6 +59,7 @@ import org.apache.http.client.methods.HttpGet;
+@@ -58,6 +60,7 @@ import org.apache.http.client.methods.HttpGet;
  import org.apache.http.client.methods.HttpHead;
  import org.apache.http.client.methods.HttpPut;
  import org.apache.http.client.protocol.HttpClientContext;
 +import org.apache.http.conn.ConnectionReleaseTrigger;
+ import org.apache.http.entity.HttpEntityWrapper;
  import org.apache.http.impl.client.CloseableHttpClient;
  import org.apache.http.impl.conn.ConnectionShutdownException;
- import org.apache.http.protocol.HttpContext;
-@@ -405,7 +409,7 @@ public class RemoteHttpDataTransferProtocol implements MoverProtocol,
+@@ -411,7 +414,7 @@ public class RemoteHttpDataTransferProtocol implements MoverProtocol,
                        && response.getStatusLine().getStatusCode() < 300 && length > -1) {
                      _expectedTransferSize = length;
                  }
@@ -68,7 +67,7 @@ index 8b2e5a14ed..6803256ff7 100644
              } catch (SocketTimeoutException e) {
                  String message = "socket timeout on GET (received "
                        + describeSize(_channel.getBytesTransferred()) + " of data; "
-@@ -448,6 +452,29 @@ public class RemoteHttpDataTransferProtocol implements MoverProtocol,
+@@ -454,6 +457,29 @@ public class RemoteHttpDataTransferProtocol implements MoverProtocol,
          }
      }
  
@@ -100,7 +99,7 @@ index 8b2e5a14ed..6803256ff7 100644
          if (context == null) {
 diff --git a/modules/dcache/src/test/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocolTest.java b/modules/dcache/src/test/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocolTest.java
 new file mode 100644
-index 0000000000..579513aaba
+index 0000000..579513a
 --- /dev/null
 +++ b/modules/dcache/src/test/java/org/dcache/pool/movers/RemoteHttpDataTransferProtocolTest.java
 @@ -0,0 +1,200 @@
@@ -305,5 +304,5 @@ index 0000000000..579513aaba
 +    }
 +}
 -- 
-2.52.0
+2.43.0
 
